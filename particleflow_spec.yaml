@@ -1967,6 +1967,62 @@ models:
       - {name: colliderml_higgs_portal_nopu_pf, version: "1.5.0", splits: *fm_v140_cml_configs}
       - {name: colliderml_zprime_nopu_pf, version: "1.5.0", splits: *fm_v140_cml_configs}
 
+  # Pretraining data-diversity models: the same number of unique training events (~135k, the size of
+  # the CLD high-energy samples) spread over one to four detectors, with equal step weights. Each
+  # group keeps train_fraction of every training configuration, so the events of a group are nested
+  # across the models. Every model validates and tests on all five detectors.
+  pyg-fm-v140-div1: &pyg_fm_v140_div
+    <<: *pyg_fm_v140_joint
+    train_datasets:
+      cld: {batch_size: 1, weight: 1.0, train_fraction: 1.0, samples: &fm_v140_cld_samples [{name: cld_edm_ttbar_pf, version: *key4hep_v140_cld_clic_version, splits: *key4hep_v140_ten_configs}, {name: cld_edm_ww_fullhad_pf, version: *key4hep_v140_cld_clic_version, splits: *key4hep_v140_ten_configs}, {name: cld_edm_qq_pf, version: *key4hep_v140_cld_clic_version, splits: *key4hep_v140_ten_configs}]}
+    validation_datasets:
+      cld: {batch_size: 1, samples: *fm_v140_cld_samples}
+      clic: {batch_size: 1, samples: &fm_v140_clic_samples [{name: clic_edm_ttbar_pf, version: *key4hep_v140_cld_clic_version, splits: *key4hep_v140_ten_configs}, {name: clic_edm_ww_fullhad_pf, version: *key4hep_v140_cld_clic_version, splits: *key4hep_v140_ten_configs}, {name: clic_edm_qq_pf, version: *key4hep_v140_cld_clic_version, splits: *key4hep_v140_ten_configs}]}
+      ild: {batch_size: 1, samples: &fm_v140_ild_samples [{name: ild_edm_ttbar_pf, version: *key4hep_v140_ild_version, splits: *key4hep_v140_one_config}, {name: ild_edm_ww_fullhad_pf, version: *key4hep_v140_ild_version, splits: *key4hep_v140_one_config}, {name: ild_edm_qq_pf, version: *key4hep_v140_ild_version, splits: *key4hep_v140_one_config}]}
+      idea: {batch_size: 1, samples: [{name: idea_edm_ttbar_pf, version: *key4hep_v140_idea_version, splits: *key4hep_v140_one_config}, {name: idea_edm_ww_fullhad_pf, version: *key4hep_v140_idea_version, splits: *key4hep_v140_one_config}, {name: idea_edm_qq_pf, version: *key4hep_v140_idea_version, splits: *key4hep_v140_one_config}]}
+      colliderml: {batch_size: 1, samples: *fm_v140_cml_samples}
+    test_datasets:
+      - {name: cld_edm_ttbar_pf, version: *key4hep_v140_cld_clic_version, splits: *key4hep_v140_ten_configs}
+      - {name: cld_edm_ww_fullhad_pf, version: *key4hep_v140_cld_clic_version, splits: *key4hep_v140_ten_configs}
+      - {name: cld_edm_qq_pf, version: *key4hep_v140_cld_clic_version, splits: *key4hep_v140_ten_configs}
+      - {name: clic_edm_ttbar_pf, version: *key4hep_v140_cld_clic_version, splits: *key4hep_v140_ten_configs}
+      - {name: clic_edm_ww_fullhad_pf, version: *key4hep_v140_cld_clic_version, splits: *key4hep_v140_ten_configs}
+      - {name: clic_edm_qq_pf, version: *key4hep_v140_cld_clic_version, splits: *key4hep_v140_ten_configs}
+      - {name: ild_edm_ttbar_pf, version: *key4hep_v140_ild_version, splits: *key4hep_v140_one_config}
+      - {name: ild_edm_ww_fullhad_pf, version: *key4hep_v140_ild_version, splits: *key4hep_v140_one_config}
+      - {name: ild_edm_qq_pf, version: *key4hep_v140_ild_version, splits: *key4hep_v140_one_config}
+      - {name: idea_edm_ttbar_pf, version: *key4hep_v140_idea_version, splits: *key4hep_v140_one_config}
+      - {name: idea_edm_ww_fullhad_pf, version: *key4hep_v140_idea_version, splits: *key4hep_v140_one_config}
+      - {name: idea_edm_qq_pf, version: *key4hep_v140_idea_version, splits: *key4hep_v140_one_config}
+      - {name: colliderml_ttbar_nopu_pf, version: "1.5.0", splits: *fm_v140_cml_configs}
+      - {name: colliderml_dihiggs_nopu_pf, version: "1.5.0", splits: *fm_v140_cml_configs}
+      - {name: colliderml_ggf_nopu_pf, version: "1.5.0", splits: *fm_v140_cml_configs}
+      - {name: colliderml_hidden_valley_nopu_pf, version: "1.5.0", splits: *fm_v140_cml_configs}
+      - {name: colliderml_higgs_portal_nopu_pf, version: "1.5.0", splits: *fm_v140_cml_configs}
+      - {name: colliderml_zprime_nopu_pf, version: "1.5.0", splits: *fm_v140_cml_configs}
+
+  pyg-fm-v140-div2:
+    <<: *pyg_fm_v140_div
+    train_datasets:
+      cld: {batch_size: 1, weight: 1.0, train_fraction: 0.5, samples: *fm_v140_cld_samples}
+      clic: {batch_size: 1, weight: 1.0, train_fraction: 0.5, samples: *fm_v140_clic_samples}
+
+  pyg-fm-v140-div3:
+    <<: *pyg_fm_v140_div
+    train_datasets:
+      cld: {batch_size: 1, weight: 1.0, train_fraction: 0.33333334, samples: *fm_v140_cld_samples}
+      clic: {batch_size: 1, weight: 1.0, train_fraction: 0.33333334, samples: *fm_v140_clic_samples}
+      ild: {batch_size: 1, weight: 1.0, train_fraction: 0.33333334, samples: *fm_v140_ild_samples}
+
+  # ColliderML: 0.00625 of its 5.4M training events, the same ~34k as each e+e- quarter.
+  pyg-fm-v140-div4:
+    <<: *pyg_fm_v140_div
+    train_datasets:
+      cld: {batch_size: 1, weight: 1.0, train_fraction: 0.25, samples: *fm_v140_cld_samples}
+      clic: {batch_size: 1, weight: 1.0, train_fraction: 0.25, samples: *fm_v140_clic_samples}
+      ild: {batch_size: 1, weight: 1.0, train_fraction: 0.25, samples: *fm_v140_ild_samples}
+      colliderml: {batch_size: 1, weight: 1.0, train_fraction: 0.00625, samples: *fm_v140_cml_samples}
+
   # Same recipe as pyg-colliderml-v1 but on the ~200-pileup dataset (ispu flag carried per
   # target/gen particle)
   pyg-colliderml-pu200-v1:

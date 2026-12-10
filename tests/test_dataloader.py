@@ -20,6 +20,8 @@ from mlpf.model.utils import save_checkpoint, load_checkpoint
 from mlpf.model.mlpf import MLPF
 from mlpf.conf import MLPFConfig
 
+SPEC_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "particleflow_spec.yaml")
+
 
 def test_train_fraction_selects_nested_events_from_each_configuration(monkeypatch):
     def mock_dataset(data_dir, name, split, num_samples=None, **kwargs):
@@ -149,6 +151,17 @@ def test_group_train_fraction_is_rejected_on_validation_groups(monkeypatch):
     config["train_dataset"]["cld"]["cld"]["train_fraction"] = 0.0
     with pytest.raises(ValueError):
         MLPFConfig.model_validate(config)
+
+
+def test_group_train_fraction_from_spec_and_override():
+    config = MLPFConfig.from_spec(SPEC_FILE, "pyg-fm-v140-div4", "fm_v140_joint")
+    groups = config.train_dataset["cld"]
+    assert {name: group.train_fraction for name, group in groups.items()} == {"cld": 0.25, "clic": 0.25, "ild": 0.25, "colliderml": 0.00625}
+    assert set(config.valid_dataset["cld"]) == {"cld", "clic", "ild", "idea", "colliderml"}
+    assert MLPFConfig.from_spec(SPEC_FILE, "pyg-fm-v140-joint-noidea", "fm_v140_joint").train_dataset["cld"]["cld"].train_fraction is None
+    override = ["--train_dataset.cld.colliderml.train_fraction", "0.01", "--train_dataset.cld.cld.train_fraction", "1"]
+    groups = MLPFConfig.from_spec(SPEC_FILE, "pyg-fm-v140-div4", "fm_v140_joint", extra_args=override).train_dataset["cld"]
+    assert groups["colliderml"].train_fraction == 0.01 and groups["cld"].train_fraction == 1.0 and groups["clic"].train_fraction == 0.25
 
 
 class TestDataloaderRestoration(unittest.TestCase):
