@@ -638,6 +638,13 @@ productions:
     comment: "Joint ColliderML pu0 + Key4hep v1.4.0 CLD/CLIC/ILD/IDEA tracks/clusters"
     source_productions: {cld: cld, clic: clic, ild: ild, idea: idea, colliderml: colliderml}
 
+  # Training-only: the paper-recipe joints (model pyg-fm-recipe) over the six detectors, each read from its own production.
+  fm_recipe:
+    type: "key4hep"
+    model: "pyg-fm-recipe"
+    comment: "Joint ColliderML pu0 + Key4hep v1.4.0 CLD/CLIC/ILD/IDEA + MAIA, general datasets read as tracks and clusters"
+    source_productions: {cld: cld, clic: clic, ild: ild, idea: idea, maia: maia, colliderml: colliderml}
+
   # ILD full simulation, fitted Clupatra tracks and Pandora particle flow.
   ild:
     type: "key4hep"
@@ -1966,6 +1973,63 @@ models:
       - {name: colliderml_hidden_valley_nopu_pf, version: "1.5.0", splits: *fm_v140_cml_configs}
       - {name: colliderml_higgs_portal_nopu_pf, version: "1.5.0", splits: *fm_v140_cml_configs}
       - {name: colliderml_zprime_nopu_pf, version: "1.5.0", splits: *fm_v140_cml_configs}
+
+  # Foundation-model recipe: attention backbone with split input encoding, feature bag and input
+  # normalization, set decoder and set loss, on the tracks and clusters of the general (*_full) datasets.
+  # High-energy samples only (ttbar, WW -> hadrons, qq) for CLD/CLIC/ILD/IDEA, ttbar for MAIA, the six pu0 hard-scatter
+  # ColliderML samples. Model size (attention.num_convs/num_heads), lr, schedule, train groups and their weights are set
+  # per run by the campaign scenario; this entry holds everything the runs share. The groups below are the
+  # all-detector joint; experts and the leave-one-out joints restrict train_dataset/valid_dataset in the scenario.
+  pyg-fm-recipe: &pyg_fm_recipe
+    <<: *pyg_cld_hits_heptv2_set_v1
+    dataset: cld_hits
+    full_elements: [track, cluster]
+    hyperparameters:
+      batch_size: 1
+      lr: 0.00035
+    architecture:
+      <<: *pyg_cld_hits_heptv2_set_architecture
+      type: attention
+      heptv2: null
+      attention:
+        attention_type: flash
+        num_convs: 6
+        num_heads: 16
+        head_dim: 32
+        dropout_ff: 0.0
+      backbone:
+        mode: shared
+        num_convs: 6
+      feature_bag: true
+      input_normalization: true
+      task_queries: false
+      hit_feature_engineering:
+        enabled: false
+      set_decoder:
+        <<: *pyg_cld_hits_heptv2_set_decoder
+        num_slots: 768
+        hit_grouping_background_weight: 0.1
+        hit_grouping_sparse: false
+        hit_grouping_tracker_particle_balanced: false
+        tracker_momentum_readout: true
+        tracker_overlap_loss_weight: 0.0
+        tracker_geometry_loss_weight: 0.0
+        tracker_curvature_loss_weight: 0.0
+    train_datasets:
+      cld: {batch_size: 1, weight: 1.0, samples: &fm_recipe_cld [{name: cld_edm_ttbar_full, version: "1.0.0", splits: &fm_recipe_ten ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]}, {name: cld_edm_ww_fullhad_full, version: "1.0.0", splits: *fm_recipe_ten}, {name: cld_edm_qq_full, version: "1.0.0", splits: *fm_recipe_ten}]}
+      clic: {batch_size: 1, weight: 1.0, samples: &fm_recipe_clic [{name: clic_edm_ttbar_full, version: "1.0.0", splits: *fm_recipe_ten}, {name: clic_edm_ww_fullhad_full, version: "1.0.0", splits: *fm_recipe_ten}, {name: clic_edm_qq_full, version: "1.0.0", splits: *fm_recipe_ten}]}
+      ild: {batch_size: 1, weight: 1.0, samples: &fm_recipe_ild [{name: ild_edm_ttbar_full, version: "1.0.0", splits: *fm_recipe_ten}, {name: ild_edm_ww_fullhad_full, version: "1.0.0", splits: *fm_recipe_ten}, {name: ild_edm_qq_full, version: "1.0.0", splits: *fm_recipe_ten}]}
+      idea: {batch_size: 1, weight: 0.2, samples: &fm_recipe_idea [{name: idea_edm_ttbar_full, version: "1.0.0", splits: *fm_recipe_ten}, {name: idea_edm_ww_fullhad_full, version: "1.0.0", splits: *fm_recipe_ten}, {name: idea_edm_qq_full, version: "1.0.0", splits: *fm_recipe_ten}]}
+      maia: {batch_size: 1, weight: 0.2, samples: &fm_recipe_maia [{name: maia_edm_ttbar_full, version: "1.0.0", splits: ["1", "2", "3", "4", "5"]}]}
+      colliderml: {batch_size: 1, weight: 1.0, samples: &fm_recipe_cml [{name: colliderml_ttbar_full, version: "1.1.0", splits: *fm_recipe_ten}, {name: colliderml_dihiggs_full, version: "1.1.0", splits: *fm_recipe_ten}, {name: colliderml_ggf_full, version: "1.1.0", splits: *fm_recipe_ten}, {name: colliderml_hidden_valley_full, version: "1.1.0", splits: *fm_recipe_ten}, {name: colliderml_higgs_portal_full, version: "1.1.0", splits: *fm_recipe_ten}, {name: colliderml_zprime_full, version: "1.1.0", splits: *fm_recipe_ten}]}
+    validation_datasets:
+      cld: {batch_size: 1, samples: *fm_recipe_cld}
+      clic: {batch_size: 1, samples: *fm_recipe_clic}
+      ild: {batch_size: 1, samples: *fm_recipe_ild}
+      idea: {batch_size: 1, samples: *fm_recipe_idea}
+      maia: {batch_size: 1, samples: *fm_recipe_maia}
+      colliderml: {batch_size: 1, samples: *fm_recipe_cml}
+    test_datasets: []
 
   # Same recipe as pyg-colliderml-v1 but on the ~200-pileup dataset (ispu flag carried per
   # target/gen particle)

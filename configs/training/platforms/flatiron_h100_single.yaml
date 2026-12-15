@@ -5,6 +5,7 @@ data_dir:
   clic: /mnt/ceph/users/ewulff/shared/mlpf/clic/tfds
   idea: /mnt/ceph/users/ewulff/shared/mlpf/idea/tfds
   ild: /mnt/ceph/users/ewulff/shared/mlpf/ild/tfds
+  maia: /mnt/ceph/users/ewulff/shared/mlpf/maia/tfds
   colliderml: /mnt/ceph/users/ewulff/shared/mlpf/colliderml/tfds
   cld_granularity: /mnt/ceph/users/ewulff/shared/mlpf/cld/granularity_scan_2025-05-29
 experiments_dir: /mnt/home/${USER}/particleflow/experiments
